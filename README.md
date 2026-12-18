@@ -51,3 +51,7 @@ If desktop mode is forced, this returns control to Windows first, then removes t
   `Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl`. If it
   changed and Explorer didn't react, restart Explorer or sign out and back in.
 - **Watcher status:** look for the `ForceDesktopMode` task in Task Scheduler.
+
+## License
+
+[MIT](LICENSE)
