@@ -1,7 +1,10 @@
-# Keeps Windows in desktop (laptop) posture by holding ConvertibleSlateMode = 1.
-# Runs elevated, in the user's session, from the "ForceDesktopMode" scheduled task.
+# Holds ConvertibleSlateMode at a fixed value: 1 = desktop (laptop) posture,
+# 0 = tablet posture. Runs elevated, in the user's session, from the
+# "ForceSlateMode" scheduled task created by TabletModeGui.ps1.
 # Windows rewrites the value on Type Cover events and sometimes after sleep; this
 # watcher waits for any change to the key and immediately puts it back.
+
+param([ValidateSet(0, 1)][int]$Value = 1)
 
 $ErrorActionPreference = 'Stop'
 
@@ -30,8 +33,8 @@ $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($keyPath, $true)
 $evt = New-Object System.Threading.AutoResetEvent $false
 
 while ($true) {
-    if ($key.GetValue($valueName) -ne 1) {
-        $key.SetValue($valueName, 1, [Microsoft.Win32.RegistryValueKind]::DWord)
+    if ($key.GetValue($valueName) -ne $Value) {
+        $key.SetValue($valueName, $Value, [Microsoft.Win32.RegistryValueKind]::DWord)
         Send-SlateBroadcast
     }
     # REG_NOTIFY_CHANGE_LAST_SET = 4; one-shot, so re-arm every loop.
