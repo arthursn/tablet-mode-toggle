@@ -1,15 +1,24 @@
-# Creates "Tablet Mode" shortcuts (Start Menu, and Desktop unless -NoDesktop)
-# pointing at src\TabletModeGui.ps1 in this repo. Does not need admin; the app
-# asks for elevation when opened. Re-run after moving the repo.
+# Builds the Tablet Mode tray app, installs it to %LOCALAPPDATA%\Programs\TabletModeToggle
+# and creates "Tablet Mode" shortcuts (Start Menu, and Desktop unless -NoDesktop).
+# Needs the .NET 8 SDK to build and the .NET 8 Desktop Runtime to run. Does not need
+# admin; the app asks for elevation when opened. Re-run to update.
 
 param([switch]$NoDesktop)
 
 $ErrorActionPreference = 'Stop'
 
-$gui     = Join-Path $PSScriptRoot 'src\TabletModeGui.ps1'
-$psExe   = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$project = Join-Path $PSScriptRoot 'src\TabletModeToggle'
+$dest    = Join-Path $env:LOCALAPPDATA 'Programs\TabletModeToggle'
+$exe     = Join-Path $dest 'TabletModeToggle.exe'
 $name    = 'Tablet Mode.lnk'
-$oldName = 'Toggle Tablet Mode.lnk'   # from the earlier two-way toggle
+
+# The running app is elevated, so a normal shell can't stop it; ask the user to close it.
+if (Get-Process TabletModeToggle -ErrorAction SilentlyContinue) {
+    throw 'Tablet Mode is running. Right-click its tray icon, choose Exit, then re-run this script.'
+}
+
+dotnet publish $project -c Release -o $dest --nologo -v quiet
+if ($LASTEXITCODE) { throw 'dotnet publish failed.' }
 
 $targets = @([Environment]::GetFolderPath('Programs'))
 if (-not $NoDesktop) { $targets += [Environment]::GetFolderPath('Desktop') }
@@ -17,26 +26,22 @@ if (-not $NoDesktop) { $targets += [Environment]::GetFolderPath('Desktop') }
 $shell = New-Object -ComObject WScript.Shell
 foreach ($dir in $targets) {
     $lnk = $shell.CreateShortcut((Join-Path $dir $name))
-    $lnk.TargetPath       = $psExe
-    $lnk.Arguments        = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$gui`""
-    $lnk.WorkingDirectory = Split-Path $gui
+    $lnk.TargetPath       = $exe
+    $lnk.WorkingDirectory = $dest
     $lnk.IconLocation     = "$env:WINDIR\System32\shell32.dll,173"
-    $lnk.Description      = 'Choose tablet, desktop, or automatic mode'
+    $lnk.Description      = 'Switch between forced desktop mode and automatic mode'
     $lnk.Save()
     Write-Host "Created $(Join-Path $dir $name)"
 }
 
+# Shortcuts from the PowerShell versions pointed at powershell.exe; the new ones replace them.
 foreach ($dir in [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop')) {
-    $old = Join-Path $dir $oldName
+    $old = Join-Path $dir 'Toggle Tablet Mode.lnk'
     if (Test-Path $old) { Remove-Item $old; Write-Host "Removed old shortcut $old" }
 }
-
-# The watcher path is baked into the scheduled task when a mode is forced.
-# If the repo moved (or the task predates the GUI), it points at a stale path.
-$watcher = Join-Path $PSScriptRoot 'src\Watch-SlateMode.ps1'
-$task    = Get-ScheduledTask -TaskName ForceSlateMode -ErrorAction SilentlyContinue
-$legacy  = Get-ScheduledTask -TaskName ForceDesktopMode -ErrorAction SilentlyContinue
-if ($legacy -or ($task -and $task.Actions[0].Arguments -notlike "*$watcher*")) {
-    Write-Warning ('A forced mode is set by a task pointing at an old location. ' +
-                   'Open the Tablet Mode app once and it will update the task.')
+if ($NoDesktop) {
+    $old = Join-Path ([Environment]::GetFolderPath('Desktop')) $name
+    if (Test-Path $old) { Remove-Item $old; Write-Host "Removed $old" }
 }
+
+Write-Host 'Installed. Open "Tablet Mode" from the Start Menu (one UAC prompt).'
