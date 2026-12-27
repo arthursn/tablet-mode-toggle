@@ -18,8 +18,7 @@ current mode is highlighted:
 | **Let Windows decide** | Removes the task and stops the watcher, then sets the value to `1` if a Type Cover is present, otherwise `0`. Windows manages it from then on. |
 
 Every change broadcasts `WM_SETTINGCHANGE "ConvertibleSlateMode"` so Explorer updates
-right away. The bottom of the window shows the current posture and the result of the
-last change.
+right away. The bottom of the window shows the result of the last change.
 
 There is no "force tablet" option. Holding the value at `0` does not override Windows 11's
 own posture rules while a keyboard is attached, so it had no useful effect.

@@ -197,9 +197,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
                Foreground="#1A1A1A" Margin="2,0,0,16"/>
 
     <StackPanel DockPanel.Dock="Bottom" Margin="2,4,0,0">
-      <TextBlock x:Name="PostureText" FontSize="16" Foreground="#1A1A1A" TextWrapping="Wrap"/>
-      <TextBlock x:Name="MessageText" FontSize="14" Foreground="#5C5C5C" TextWrapping="Wrap"
-                 Margin="0,4,0,0"/>
+      <TextBlock x:Name="MessageText" FontSize="14" Foreground="#5C5C5C" TextWrapping="Wrap"/>
     </StackPanel>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
@@ -235,7 +233,6 @@ $buttons = @{
     Desktop = $window.FindName('BtnDesktop')
     Auto    = $window.FindName('BtnAuto')
 }
-$postureText = $window.FindName('PostureText')
 $messageText = $window.FindName('MessageText')
 $script:current = $null
 
@@ -249,8 +246,6 @@ function Update-View {
     $state = Get-CurrentMode
     $script:current = $state.Mode
     foreach ($k in $buttons.Keys) { $buttons[$k].IsChecked = ($k -eq $state.Mode) }
-    $posture = switch (Get-SlateValue) { 0 { 'tablet' } 1 { 'desktop' } default { 'unknown' } }
-    $postureText.Text = "Windows is in $posture posture."
     $state
 }
 
